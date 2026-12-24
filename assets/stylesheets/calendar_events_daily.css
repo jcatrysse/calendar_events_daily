@@ -1,9 +1,12 @@
 .cal div.issue {
-    background: #ffffdd;
     padding: 6px;
     margin-bottom: 6px;
-    border: 1px solid #d7d7d7;
+    border: 1px solid var(--oc-gray-4, #d7d7d7);
     border-radius: 3px;
+}
+/* Redmine makes an entry with a tooltip black on hover, unreadable in a dark theme */
+.cal div.issue:hover {
+    color: inherit;
 }
 
 /* the "between" line sits right above the core legend: one legend, not two */

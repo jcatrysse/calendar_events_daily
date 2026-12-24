@@ -19,4 +19,14 @@ class CalendarEventsDaily::AssetsTest < Redmine::IntegrationTest
       assert_match(/\A\S*\.cal\b/, selector, "#{selector} reaches outside the calendar")
     end
   end
+
+  def test_stylesheet_takes_its_colors_from_the_theme
+    css = File.read(File.expand_path('../../assets/stylesheets/calendar_events_daily.css', __dir__))
+
+    # a color of its own is only allowed as the fallback of a variable
+    assert_empty css.gsub(/var\([^)]*\)/, '').scan(/#\h{3,8}\b|\b(?:rgb|hsl)a?\(/)
+    # Redmine and the themes color an issue themselves
+    assert_no_match(/background/, css)
+    assert_match(/^\.cal div\.issue:hover \{\s*color: inherit;\s*\}/, css)
+  end
 end

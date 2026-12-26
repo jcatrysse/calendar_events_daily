@@ -6,6 +6,10 @@ class CalendarEventsDaily::CalendarsControllerTest < Redmine::ControllerTest
   def setup
     travel_to Date.new(2026, 10, 14)
     User.current = nil
+    # redmine_view_issue_description links only to an issue the user may open
+    if Redmine::Plugin.installed?(:redmine_view_issue_description)
+      Role.all.each { |role| role.add_permission!(:view_issue_description) }
+    end
     @issue = Issue.generate!(:project_id => 1, :subject => 'Spanning issue',
                              :start_date => Date.new(2026, 10, 5), :due_date => Date.new(2026, 10, 9))
   end

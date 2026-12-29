@@ -54,6 +54,32 @@ class CalendarEventsDaily::CalendarHelperPatchTest < ActiveSupport::TestCase
     assert_equal [], @calendar.events_on(Date.new(2026, 10, 4))
   end
 
+  def test_versions_look_up_the_start_of_their_issues_in_one_query
+    versions = Array.new(3) do |n|
+      version = Version.generate!(:name => "v#{n}", :effective_date => Date.new(2026, 10, 7))
+      # the earliest start date counts, an issue without one does not
+      [nil, Date.new(2026, 10, 6), Date.new(2026, 10, 6 - n)].each do |date|
+        Issue.generate!(:project => version.project, :fixed_version => version, :start_date => date)
+      end
+      version
+    end
+    empty = Version.generate!(:name => 'no issues', :effective_date => Date.new(2026, 10, 7))
+    undated = Version.generate!(:name => 'no date')
+    Issue.generate!(:project => undated.project, :fixed_version => undated, :start_date => Date.new(2026, 10, 1))
+    events = (versions + [empty, undated]).map {|version| Version.find(version.id)}
+
+    queries = []
+    subscriber = ->(*, payload) { queries << payload[:sql] if payload[:sql].match?(/MIN\(/i) }
+    ActiveSupport::Notifications.subscribed(subscriber, 'sql.active_record') { @calendar.events = events }
+
+    assert_equal 1, queries.size, queries.join("\n")
+    assert_equal [versions[2]], @calendar.events_on(Date.new(2026, 10, 4))
+    assert_equal versions[1..2], @calendar.events_on(Date.new(2026, 10, 5))
+    assert_equal versions, @calendar.events_on(Date.new(2026, 10, 6))
+    assert_equal versions + [empty], @calendar.events_on(Date.new(2026, 10, 7))
+    assert_equal [], @calendar.events_on(Date.new(2026, 10, 1))
+  end
+
   def test_issue_is_listed_once_per_day
     issue = Issue.new(:subject => 'one day', :start_date => Date.new(2026, 10, 5), :due_date => Date.new(2026, 10, 5))
     @calendar.events = [issue]

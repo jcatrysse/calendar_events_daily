@@ -28,16 +28,29 @@ module CalendarEventsDaily
     def events=(events)
       @events_by_days = Hash.new {|h,k| h[k] = [] }
       super
+      version_start_dates = calendar_events_daily_version_start_dates
       @events.each do |event|
-        next if event.start_date.nil? || event.due_date.nil?
+        start_date = version_start_dates.fetch(event) { event.start_date }
+        next if start_date.nil? || event.due_date.nil?
         # Only the days this calendar shows: an issue due years ahead would otherwise fill the hash with every day until then
-        ([event.start_date, @startdt].max..[event.due_date, @enddt].min).each do |d|
+        ([start_date, @startdt].max..[event.due_date, @enddt].min).each do |d|
           @events_by_days[d] << event
         end
       end
     end
     def events_on(day)
       ((@events_by_days[day] || []) + (@ending_events_by_days[day] || []) + (@starting_events_by_days[day] || [])).uniq
+    end
+
+    private
+
+    # Version#start_date, the earliest start date of its issues, for all versions of the calendar in one query
+    def calendar_events_daily_version_start_dates
+      versions = @events.select {|event| event.is_a?(Version) && event.persisted?}
+      return {} if versions.empty?
+
+      start_dates = Issue.where(:fixed_version_id => versions.map(&:id)).group(:fixed_version_id).minimum(:start_date)
+      versions.index_with {|version| start_dates[version.id]}
     end
   end
 end

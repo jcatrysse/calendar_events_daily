@@ -25,6 +25,29 @@ class CalendarEventsDaily::MyControllerTest < Redmine::ControllerTest
     assert_select 'p.legend', 0
   end
 
+  def test_page_calendar_block_does_not_look_up_the_status_per_issue
+    travel_to Date.new(2026, 10, 14)
+    @request.session[:user_id] = 2
+    preferences = User.find(2).pref
+    preferences[:my_page_layout] = {'top' => ['calendar']}
+    preferences.save!
+    get :page # warm up
+
+    lookups = Array.new(2) do
+      2.times do
+        Issue.generate!(:project_id => 1, :subject => 'Week issue',
+                        :start_date => Date.new(2026, 10, 12), :due_date => Date.new(2026, 10, 14))
+      end
+      count = 0
+      subscriber = ->(*, payload) { count += 1 if payload[:sql].match?(/FROM .issue_statuses. WHERE/) }
+      ActiveSupport::Notifications.subscribed(subscriber, 'sql.active_record') { get :page }
+      assert_response :success
+      count
+    end
+    assert_select 'div#block-calendar ul.cal div.issue.starting', :text => /Week issue/, :count => 4
+    assert_equal lookups.first, lookups.last
+  end
+
   def test_page_calendar_block_includes_issue_spanning_the_whole_week
     travel_to Date.new(2026, 10, 14)
     Issue.generate!(:project_id => 1, :subject => 'Whole week issue',

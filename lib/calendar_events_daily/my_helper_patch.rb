@@ -10,6 +10,7 @@ module CalendarEventsDaily
               calendar.startdt, calendar.enddt, calendar.startdt, calendar.enddt, calendar.startdt, calendar.enddt).
         includes(:project, :tracker, :priority, :assigned_to).
         references(:project, :tracker, :priority, :assigned_to).
+        preload(:status).
         to_a
 
       render :partial => 'my/blocks/calendar', :locals => {:calendar => calendar, :block => block}

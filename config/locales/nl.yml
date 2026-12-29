@@ -1,0 +1,4 @@
+# Dutch strings go here for Rails i18n
+nl:
+  calendar_events_daily:
+    between: issue dat op deze dag loopt

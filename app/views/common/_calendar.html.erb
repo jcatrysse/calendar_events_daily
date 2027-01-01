@@ -2,6 +2,8 @@
 <%= hidden_field_tag 'back_url', url_for(:params => request.query_parameters), :id => nil %>
 <%# an issue is drawn on every day of its span: build its parts once per page, not once per day %>
 <% issue_parts = {} %>
+<%# the icons are the same everywhere as well %>
+<% icons = Hash.new { |built, (name, options)| built[[name, options]] = sprite_icon(name, **options) } %>
 <ul class="cal">
   <li scope="col" title="<%= l(:label_week) %>" class="calhead week-number"></li>
   <% 7.times do |i| %>
@@ -30,7 +32,7 @@
             <%# days in between: just the link, the full entry is on the start and due day %>
             <%= tag.div class: 'issue between' do %>
               <%= parts[:project] %>
-              <%= sprite_icon('between', plugin: 'calendar_events_daily') %>
+              <%= icons[['between', { plugin: 'calendar_events_daily' }]] %>
               <%= parts[:link] %>
             <% end %>
           <% else %>
@@ -41,9 +43,9 @@
                } %>
             <%= tag.div class: [ full[:css], 'tooltip hascontextmenu', starting: starting, ending: ending] do %>
               <%= parts[:project] %>
-              <%= sprite_icon('bullet-go', rtl: true) if starting && starting != ending %>
-              <%= sprite_icon('bullet-end', rtl: true) if ending && starting != ending %>
-              <%= sprite_icon('bullet-go-end') if starting && ending %>
+              <%= icons[['bullet-go', { rtl: true }]] if starting && starting != ending %>
+              <%= icons[['bullet-end', { rtl: true }]] if ending && starting != ending %>
+              <%= icons[['bullet-go-end', {}]] if starting && ending %>
               <%= parts[:link] %>
               <span class="tip"><%= full[:tip] %></span>
               <%= full[:checkbox] %>

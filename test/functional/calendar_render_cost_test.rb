@@ -20,7 +20,17 @@ class CalendarEventsDaily::CalendarRenderCostTest < Redmine::ControllerTest
     end
   end
 
+  module CountIcons
+    def sprite_icon(name, *args, **options)
+      if Thread.current[:calendar_events_daily_counts] && %w[between bullet-go bullet-end bullet-go-end].include?(name)
+        Thread.current[:calendar_events_daily_counts][:icons] += 1
+      end
+      super
+    end
+  end
+
   IssuesHelper.prepend CountTooltips
+  IconsHelper.prepend CountIcons
   Issue.prepend CountCssClasses
 
   def setup
@@ -45,6 +55,7 @@ class CalendarEventsDaily::CalendarRenderCostTest < Redmine::ControllerTest
     assert_equal 1, short[:tooltip]
     assert_equal short[:tooltip], long[:tooltip], 'tooltip rendered once per issue, not per day'
     assert_equal short[:css], long[:css], 'css_classes computed once per issue, not per day'
+    assert_equal short[:icons], long[:icons], 'icons of the days built once per page, not per day'
     assert_equal 2, short[:tips], 'hidden tooltips in the page: start and due day only'
     assert_equal short[:tips], long[:tips], 'hidden tooltips in the page do not grow with the span'
     puts "PERDAY #{(long[:html_size] - short[:html_size]) / 15}" if ENV['CED_DEBUG']
@@ -73,7 +84,7 @@ class CalendarEventsDaily::CalendarRenderCostTest < Redmine::ControllerTest
   private
 
   def counts_for_october
-    Thread.current[:calendar_events_daily_counts] = {:tooltip => 0, :css => 0}
+    Thread.current[:calendar_events_daily_counts] = {:tooltip => 0, :css => 0, :icons => 0}
     get :show, :params => {:project_id => 1, :year => 2026, :month => 10}
     assert_response :success
     counts = Thread.current[:calendar_events_daily_counts].dup
